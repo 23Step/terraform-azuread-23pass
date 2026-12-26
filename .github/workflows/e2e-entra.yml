@@ -99,7 +99,7 @@ jobs:
             export TF_VAR_eam_discovery_url="${ENTRA_E2E_DISCOVERY_URL}"
           fi
 
-          terraform init -backend=false -input=false
+          terraform init -backend=false -input=false -test-directory=tests/integration
           terraform test -test-directory=tests/integration -verbose
 
       - name: Azure OIDC login for Graph cleanup verification
@@ -119,18 +119,16 @@ jobs:
           RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           if [[ "${SWEEP_ALL}" == "true" ]]; then
             PREFIX="23Pass E2E TF "
-            GROUP_PREFIX="23Pass E2E "
           else
             PREFIX="23Pass E2E TF ${RUN_ID}"
-            GROUP_PREFIX="23Pass E2E "
           fi
 
           echo "Checking sandbox tenant for any leftover E2E objects matching '${PREFIX}'..."
 
           # 1. Sweep any leftover EAM configurations
           EAM_IDS=$(az rest --method GET \
-            --url "https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy/authenticationMethodConfigurations" \
-            --query "value[?\"@odata.type\"=='#microsoft.graph.externalAuthenticationMethodConfiguration' && starts_with(displayName, '${PREFIX}')].id" \
+            --url "https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy" \
+            --query "authenticationMethodConfigurations[?\"@odata.type\"=='#microsoft.graph.externalAuthenticationMethodConfiguration' && starts_with(displayName, '${PREFIX}')].id" \
             -o tsv || true)
           for id in ${EAM_IDS}; do
             echo "Sweeping leaked EAM configuration: ${id}"

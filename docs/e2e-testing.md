@@ -38,6 +38,8 @@ On `github-e2e-23pass` -> **Certificates & secrets -> Federated credentials -> A
 - **GitHub environment name:** `e2e-entra`
 - **Name:** `github-terraform-azuread-23pass-e2e`
 
+> **Note (GitHub immutable OIDC subjects):** Repositories created after July 15, 2026 emit immutable OIDC subjects with numeric owner and repository IDs (`repo:<org>@<owner_id>/<repo>@<repo_id>:environment:e2e-entra`). If Azure OIDC returns `AADSTS700213`, use the exact subject printed in the GitHub Actions log (or look up `owner.id` and `id` via `gh api repos/<org>/<repo>`).
+
 *(If you also want to run live E2E tests for `23Step/23pass-m365` using the same sandbox app, add a second Federated Credential with Repository = `23pass-m365` and Environment = `e2e-entra`.)*
 
 ### 3. Grant Sandbox Microsoft Graph Application Permissions

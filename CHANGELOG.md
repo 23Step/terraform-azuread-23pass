@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `terraform-azuread-23pass` will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-26
+
+### Added
+
+- Root module composing `entra-eam`, `entra-sso`, and `conditional-access` behind feature flags.
+- `modules/entra-eam`: Provisions Microsoft Entra ID External Authentication Method (EAM) via `hashicorp/azuread` + `microsoft/msgraph` (`v1.0`) with single-tenant or reusable multi-tenant MSP App Registration, optional tenant-wide admin consent, and pinning outputs (`entra_tenant_id`, `entra_app_id`).
+- `modules/entra-sso`: Provisions single-tenant Enterprise SSO (secretless OIDC Workload Identity Federation or SAML 2.0) with zero Microsoft Graph API permissions, all 9 RBAC App Roles (`23Pass`, `23Verify`, `23Vault`), optional Entra group-to-role assignments, and optional Microsoft 365 / Entra My Apps launcher tiles for 23Verify and 23Vault.
+- `modules/conditional-access`: Provisions break-glass-safe Conditional Access MFA policies defaulting to Report-Only mode (`enabledForReportingButNotEnforced`) with precondition checks preventing accidental lockout.
+- Standalone runnable examples under `examples/complete`, `examples/entra-eam-only`, and `examples/entra-sso-only`.
+- GitHub Actions CI running `terraform fmt -check`, `terraform validate`, `tflint`, and OpenTofu validation.

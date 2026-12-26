@@ -10,15 +10,15 @@
 # Pass run-scoped display names via TF_VAR_* (see .github/workflows/e2e-entra.yml)
 # so every CI run is isolated and automatically torn down by `terraform test`.
 
+provider "azuread" {}
+
+provider "msgraph" {}
+
 run "setup_ephemeral_groups" {
   command = apply
 
   module {
     source = "./tests/integration/setup"
-  }
-
-  variables {
-    run_id = var.sso_org_slug
   }
 
   assert {

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   terraform:
-    name: Terraform fmt & validate
+    name: Terraform fmt, validate & unit tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,7 +27,7 @@ jobs:
       - name: Check formatting
         run: terraform fmt -check -recursive -diff
 
-      - name: Validate root, submodules, and examples
+      - name: Validate root, submodules, examples, and test helpers
         run: |
           set -euo pipefail
           for dir in \
@@ -37,10 +37,17 @@ jobs:
             modules/conditional-access \
             examples/complete \
             examples/entra-eam-only \
-            examples/entra-sso-only; do
+            examples/entra-sso-only \
+            tests/integration/setup; do
             echo "=== Validating ${dir} ==="
             (cd "${dir}" && terraform init -backend=false -input=false && terraform validate)
           done
+
+      - name: Run mocked Terraform unit tests
+        run: |
+          set -euo pipefail
+          terraform init -backend=false -input=false
+          terraform test -verbose
 
   tflint:
     name: TFLint
@@ -60,8 +67,55 @@ jobs:
       - name: Run TFLint recursively
         run: tflint --recursive --config "$(pwd)/.tflint.hcl"
 
+  security:
+    name: Static Security Analysis (Checkov & Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python for Checkov
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Checkov Terraform scan
+        run: |
+          pip install --quiet checkov
+          checkov -d . --framework terraform --compact
+
+      - name: Run Trivy IaC misconfiguration scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: "config"
+          scan-ref: "."
+          severity: "MEDIUM,HIGH,CRITICAL"
+          exit-code: "1"
+
+  docs:
+    name: Check terraform-docs synchronization
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install terraform-docs v0.19.0
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/terraform-docs/terraform-docs/releases/download/v0.19.0/terraform-docs-v0.19.0-linux-amd64.tar.gz" -o /tmp/terraform-docs.tar.gz
+          tar -xzf /tmp/terraform-docs.tar.gz -C /usr/local/bin terraform-docs
+          rm -f /tmp/terraform-docs.tar.gz
+
+      - name: Verify README reference tables are up to date
+        run: |
+          set -euo pipefail
+          for dir in . modules/entra-eam modules/entra-sso modules/conditional-access; do
+            echo "=== Checking terraform-docs for ${dir} ==="
+            terraform-docs -c .terraform-docs.yml --output-check "${dir}"
+          done
+
   opentofu:
-    name: OpenTofu validate
+    name: OpenTofu validate & unit tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -70,7 +124,7 @@ jobs:
       - name: Setup OpenTofu
         uses: opentofu/setup-opentofu@v1
         with:
-          tofu_version: "1.9.0"
+          tofu_version: "1.13.13"
           tofu_wrapper: false
 
       - name: Validate with OpenTofu
@@ -83,7 +137,14 @@ jobs:
             modules/conditional-access \
             examples/complete \
             examples/entra-eam-only \
-            examples/entra-sso-only; do
+            examples/entra-sso-only \
+            tests/integration/setup; do
             echo "=== OpenTofu validating ${dir} ==="
             (cd "${dir}" && tofu init -backend=false -input=false && tofu validate)
           done
+
+      - name: Run mocked OpenTofu unit tests
+        run: |
+          set -euo pipefail
+          tofu init -backend=false -input=false
+          tofu test -verbose

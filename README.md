@@ -95,14 +95,6 @@ module "conditional_access" {
 | `23pass-vault-admins` | 23Vault | Zero-knowledge document vault admin |
 | `23pass-vault-viewers` | 23Vault | Read-only 23Vault room access |
 
-## Requirements
-
-| Name | Version |
-| --- | --- |
-| `terraform` / `tofu` | `>= 1.6.0` |
-| `hashicorp/azuread` | `>= 3.0.0, < 4.0.0` |
-| `microsoft/msgraph` | `>= 0.3.0, < 1.0.0` (only required for `entra-eam` or root module) |
-
 ## Examples
 
 - [`examples/complete`](examples/complete) — Full MSP tenant baseline (EAM + Secretless SSO + My Apps tiles + Report-Only Conditional Access)
@@ -123,6 +115,90 @@ module "conditional_access" {
 | [`23Step/terraform-auth0-23pass`](https://github.com/23Step/terraform-auth0-23pass) | `23Step/23pass/auth0` | — | Auth0 Enterprise OIDC connection + Node 22 Post-Login Action enforcing `kyc_strength`, country & FIDO2 hardware keys |
 | [`23Step/terraform-keycloak-23pass`](https://github.com/23Step/terraform-keycloak-23pass) | `23Step/23pass/keycloak` | — | Keycloak (`keycloak/keycloak`) OIDC/SAML Dashboard SSO, 9 RBAC groups + upstream OIDC broker with claim mappers |
 | [`23Step/terraform-pingone-23pass`](https://github.com/23Step/terraform-pingone-23pass) | `23Step/23pass/pingone` | — | PingOne OIDC/SAML Dashboard SSO, 9 RBAC groups + upstream external OIDC 3FA IdP |
+
+## Testing
+
+- **Unit tests (zero credentials):** `terraform test` (or `tofu test`) runs mocked contract suites in [`tests/`](tests/).
+- **Live Entra ID sandbox E2E:** See [`docs/e2e-testing.md`](docs/e2e-testing.md) for configuring secretless GitHub Actions OIDC against a disposable Entra ID P1 sandbox tenant (`terraform test -test-directory=tests/integration`).
+
+## Reference
+
+<!-- BEGIN_TF_DOCS -->
+## Requirements
+
+| Name | Version |
+|------|---------|
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.6.0 |
+| <a name="requirement_azuread"></a> [azuread](#requirement\_azuread) | >= 3.0.0, < 4.0.0 |
+| <a name="requirement_msgraph"></a> [msgraph](#requirement\_msgraph) | >= 0.3.0, < 1.0.0 |
+
+## Providers
+
+No providers.
+
+## Modules
+
+| Name | Source | Version |
+|------|--------|---------|
+| <a name="module_conditional_access"></a> [conditional\_access](#module\_conditional\_access) | ./modules/conditional-access | n/a |
+| <a name="module_entra_eam"></a> [entra\_eam](#module\_entra\_eam) | ./modules/entra-eam | n/a |
+| <a name="module_entra_sso"></a> [entra\_sso](#module\_entra\_sso) | ./modules/entra-sso | n/a |
+
+## Resources
+
+No resources.
+
+## Inputs
+
+| Name | Description | Type | Default | Required |
+|------|-------------|------|---------|:--------:|
+| <a name="input_ca_allow_no_break_glass_exclusion"></a> [ca\_allow\_no\_break\_glass\_exclusion](#input\_ca\_allow\_no\_break\_glass\_exclusion) | Safety override allowing state = "enabled" without break-glass exclusions (not recommended). | `bool` | `false` | no |
+| <a name="input_ca_display_name"></a> [ca\_display\_name](#input\_ca\_display\_name) | Display name of the Microsoft Entra Conditional Access policy. | `string` | `"23Pass - Require Verified MFA (Entra EAM)"` | no |
+| <a name="input_ca_excluded_applications"></a> [ca\_excluded\_applications](#input\_ca\_excluded\_applications) | Optional cloud applications excluded from the Conditional Access policy. | `list(string)` | `[]` | no |
+| <a name="input_ca_excluded_groups"></a> [ca\_excluded\_groups](#input\_ca\_excluded\_groups) | Break-glass security group Object IDs excluded from the Conditional Access policy. | `list(string)` | `[]` | no |
+| <a name="input_ca_excluded_users"></a> [ca\_excluded\_users](#input\_ca\_excluded\_users) | Break-glass user Object IDs excluded from the Conditional Access policy. | `list(string)` | `[]` | no |
+| <a name="input_ca_included_applications"></a> [ca\_included\_applications](#input\_ca\_included\_applications) | Target cloud applications for the Conditional Access policy. | `list(string)` | <pre>[<br/>  "Office365"<br/>]</pre> | no |
+| <a name="input_ca_included_groups"></a> [ca\_included\_groups](#input\_ca\_included\_groups) | Security group Object IDs included in the Conditional Access policy. | `list(string)` | `[]` | no |
+| <a name="input_ca_included_roles"></a> [ca\_included\_roles](#input\_ca\_included\_roles) | Entra directory role template IDs included in the Conditional Access policy. | `list(string)` | `[]` | no |
+| <a name="input_ca_included_users"></a> [ca\_included\_users](#input\_ca\_included\_users) | Users included in the Conditional Access policy (for example, ["All"]). | `list(string)` | `[]` | no |
+| <a name="input_ca_sign_in_frequency_hours"></a> [ca\_sign\_in\_frequency\_hours](#input\_ca\_sign\_in\_frequency\_hours) | Optional Conditional Access re-authentication frequency in hours. | `number` | `null` | no |
+| <a name="input_ca_state"></a> [ca\_state](#input\_ca\_state) | Conditional Access policy state. Defaults to report-only ("enabledForReportingButNotEnforced"). | `string` | `"enabledForReportingButNotEnforced"` | no |
+| <a name="input_eam_discovery_url"></a> [eam\_discovery\_url](#input\_eam\_discovery\_url) | 23Pass OIDC Discovery URL for Entra EAM. | `string` | `"https://auth.23pass.com/.well-known/openid-configuration"` | no |
+| <a name="input_eam_display_name"></a> [eam\_display\_name](#input\_eam\_display\_name) | Display name shown to users during Entra MFA prompts (immutable after creation). | `string` | `"23Pass Verified 3FA"` | no |
+| <a name="input_eam_entra_app_display_name"></a> [eam\_entra\_app\_display\_name](#input\_eam\_entra\_app\_display\_name) | Display name for the created Entra EAM App Registration. | `string` | `"23Pass External Authentication Method"` | no |
+| <a name="input_eam_entra_app_sign_in_audience"></a> [eam\_entra\_app\_sign\_in\_audience](#input\_eam\_entra\_app\_sign\_in\_audience) | Sign-in audience for the EAM App Registration ("AzureADMyOrg" or "AzureADMultipleOrgs"). | `string` | `"AzureADMyOrg"` | no |
+| <a name="input_eam_exclude_group_object_ids"></a> [eam\_exclude\_group\_object\_ids](#input\_eam\_exclude\_group\_object\_ids) | Entra security group Object IDs excluded from 23Pass EAM (for example, break-glass groups). | `list(string)` | `[]` | no |
+| <a name="input_eam_existing_entra_app_id"></a> [eam\_existing\_entra\_app\_id](#input\_eam\_existing\_entra\_app\_id) | Optional existing Entra App Registration Client ID (GUID) to reuse instead of creating a new one. | `string` | `null` | no |
+| <a name="input_eam_grant_admin_consent"></a> [eam\_grant\_admin\_consent](#input\_eam\_grant\_admin\_consent) | Grant tenant-wide admin consent for minimal openid/profile scopes on the EAM Service Principal. | `bool` | `true` | no |
+| <a name="input_eam_include_all_users"></a> [eam\_include\_all\_users](#input\_eam\_include\_all\_users) | Enable 23Pass EAM for all users in the Entra tenant. | `bool` | `false` | no |
+| <a name="input_eam_include_group_object_ids"></a> [eam\_include\_group\_object\_ids](#input\_eam\_include\_group\_object\_ids) | Entra security group Object IDs enabled for 23Pass EAM (used when eam\_include\_all\_users = false). | `list(string)` | `[]` | no |
+| <a name="input_eam_pass23_authorize_endpoint"></a> [eam\_pass23\_authorize\_endpoint](#input\_eam\_pass23\_authorize\_endpoint) | 23Pass OIDC authorization endpoint used as the Web Redirect URI for the EAM App Registration. | `string` | `"https://auth.23pass.com/oidc/authorize"` | no |
+| <a name="input_eam_pass23_oidc_client_id"></a> [eam\_pass23\_oidc\_client\_id](#input\_eam\_pass23\_oidc\_client\_id) | 23Pass OIDC Provider client\_id (required when enable\_entra\_eam = true). | `string` | `null` | no |
+| <a name="input_eam_state"></a> [eam\_state](#input\_eam\_state) | State of the Entra EAM policy: "enabled" or "disabled". | `string` | `"enabled"` | no |
+| <a name="input_enable_conditional_access"></a> [enable\_conditional\_access](#input\_enable\_conditional\_access) | Deploy a break-glass-safe Microsoft Entra Conditional Access policy requiring MFA (satisfied by 23Pass EAM). Defaults to report-only mode. | `bool` | `false` | no |
+| <a name="input_enable_entra_eam"></a> [enable\_entra\_eam](#input\_enable\_entra\_eam) | Deploy 23Pass as a Microsoft Entra ID External Authentication Method (EAM) for verified 3FA/4FA. | `bool` | `true` | no |
+| <a name="input_enable_entra_sso"></a> [enable\_entra\_sso](#input\_enable\_entra\_sso) | Deploy a secretless Microsoft Entra ID Enterprise Application for 23Pass, 23Verify, and 23Vault SSO. | `bool` | `false` | no |
+| <a name="input_owners"></a> [owners](#input\_owners) | Optional set of Entra object IDs assigned as owners of created App Registrations and Service Principals. | `set(string)` | `[]` | no |
+| <a name="input_sso_app_role_assignment_required"></a> [sso\_app\_role\_assignment\_required](#input\_sso\_app\_role\_assignment\_required) | Require explicit Entra user or group assignment on the 23Pass Enterprise App. | `bool` | `true` | no |
+| <a name="input_sso_create_vault_my_apps_tile"></a> [sso\_create\_vault\_my\_apps\_tile](#input\_sso\_create\_vault\_my\_apps\_tile) | Create a dedicated 23Vault tile in Microsoft 365 App Launcher / Entra My Apps. | `bool` | `false` | no |
+| <a name="input_sso_create_verify_my_apps_tile"></a> [sso\_create\_verify\_my\_apps\_tile](#input\_sso\_create\_verify\_my\_apps\_tile) | Create a dedicated 23Verify tile in Microsoft 365 App Launcher / Entra My Apps. | `bool` | `false` | no |
+| <a name="input_sso_display_name"></a> [sso\_display\_name](#input\_sso\_display\_name) | Optional display name for the 23Pass Entra Enterprise Application. | `string` | `null` | no |
+| <a name="input_sso_group_role_assignments"></a> [sso\_group\_role\_assignments](#input\_sso\_group\_role\_assignments) | Optional map of Entra security groups assigned to 23Pass, 23Verify, or 23Vault App Roles. | <pre>map(object({<br/>    group_object_id = string<br/>    app_role_value  = string<br/>  }))</pre> | `{}` | no |
+| <a name="input_sso_org_slug"></a> [sso\_org\_slug](#input\_sso\_org\_slug) | 23Pass organisation slug (required when enable\_entra\_sso = true). | `string` | `null` | no |
+| <a name="input_sso_pass23_app_origin"></a> [sso\_pass23\_app\_origin](#input\_sso\_pass23\_app\_origin) | Canonical origin URL of the 23Pass Dashboard. | `string` | `"https://app.23pass.com.au"` | no |
+| <a name="input_sso_protocol"></a> [sso\_protocol](#input\_sso\_protocol) | Enterprise SSO protocol: "oidc" (recommended with Workload Identity Federation) or "saml". | `string` | `"oidc"` | no |
+| <a name="input_sso_vault_app_url"></a> [sso\_vault\_app\_url](#input\_sso\_vault\_app\_url) | Launch URL for the optional 23Vault My Apps tile. | `string` | `"https://www.23vault.com.au/app"` | no |
+| <a name="input_sso_verify_app_url"></a> [sso\_verify\_app\_url](#input\_sso\_verify\_app\_url) | Launch URL for the optional 23Verify My Apps tile. | `string` | `"https://www.23verify.com.au/app"` | no |
+| <a name="input_sso_workload_identity_subject"></a> [sso\_workload\_identity\_subject](#input\_sso\_workload\_identity\_subject) | 23Pass runtime Workload Identity Federation subject ID for secretless OIDC client authentication. | `string` | `null` | no |
+
+## Outputs
+
+| Name | Description |
+|------|-------------|
+| <a name="output_conditional_access"></a> [conditional\_access](#output\_conditional\_access) | Outputs from the conditional-access submodule (null when enable\_conditional\_access = false). |
+| <a name="output_entra_eam"></a> [entra\_eam](#output\_entra\_eam) | Outputs from the entra-eam submodule (null when enable\_entra\_eam = false). |
+| <a name="output_entra_sso"></a> [entra\_sso](#output\_entra\_sso) | Outputs from the entra-sso submodule (null when enable\_entra\_sso = false). |
+<!-- END_TF_DOCS -->
 
 ## Security & License
 

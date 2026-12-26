@@ -1,0 +1,166 @@
+name: Live Entra ID Sandbox E2E
+
+on:
+  schedule:
+    # Nightly run required by HashiCorp Technology Partner Program
+    - cron: "0 6 * * *"
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      discovery_url:
+        description: "Optional override for 23Pass OIDC discovery URL (defaults to production)"
+        required: false
+        default: ""
+      sweep_orphans:
+        description: "Also delete any stale '23Pass E2E TF ' resources from previously aborted runs"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: entra-e2e-terraform
+  cancel-in-progress: false
+
+jobs:
+  e2e-entra:
+    name: Terraform Live Entra ID E2E (OIDC)
+    runs-on: ubuntu-latest
+    environment: e2e-entra
+    env:
+      ENTRA_E2E_TENANT_ID: ${{ vars.ENTRA_E2E_TENANT_ID }}
+      ENTRA_E2E_CLIENT_ID: ${{ vars.ENTRA_E2E_CLIENT_ID }}
+      ENTRA_E2E_PASS23_CLIENT_ID: ${{ vars.ENTRA_E2E_PASS23_CLIENT_ID }}
+      ENTRA_E2E_DISCOVERY_URL: ${{ inputs.discovery_url || vars.ENTRA_E2E_DISCOVERY_URL }}
+    steps:
+      - name: Check Entra E2E environment configuration
+        id: check_env
+        shell: bash
+        run: |
+          if [[ -z "${ENTRA_E2E_TENANT_ID}" || -z "${ENTRA_E2E_CLIENT_ID}" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            cat <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ### Live Entra ID E2E Skipped
+          `ENTRA_E2E_TENANT_ID` and/or `ENTRA_E2E_CLIENT_ID` are not set in the `e2e-entra` GitHub Environment yet.
+          Follow [`docs/e2e-testing.md`](docs/e2e-testing.md) to connect a disposable Entra ID P1 sandbox tenant via secretless GitHub OIDC.
+          EOF
+            if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+              echo "::error::ENTRA_E2E_TENANT_ID and ENTRA_E2E_CLIENT_ID must be configured in the e2e-entra environment."
+              exit 1
+            fi
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.check_env.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        if: steps.check_env.outputs.configured == 'true'
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
+
+      - name: Run live Terraform integration test suite (secretless OIDC)
+        if: steps.check_env.outputs.configured == 'true'
+        env:
+          ARM_USE_OIDC: "true"
+          ARM_CLIENT_ID: ${{ vars.ENTRA_E2E_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ vars.ENTRA_E2E_TENANT_ID }}
+        run: |
+          set -euo pipefail
+          RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          export TF_VAR_eam_pass23_oidc_client_id="${ENTRA_E2E_PASS23_CLIENT_ID:-oidc_e2e_tf_${RUN_ID}}"
+          export TF_VAR_eam_display_name="23Pass E2E TF ${RUN_ID}"
+          export TF_VAR_eam_entra_app_display_name="23Pass E2E TF EAM App ${RUN_ID}"
+          export TF_VAR_sso_org_slug="e2e-tf-${RUN_ID}"
+          export TF_VAR_sso_display_name="23Pass E2E TF SSO ${RUN_ID}"
+          export TF_VAR_ca_display_name="23Pass E2E TF CA ${RUN_ID}"
+
+          if [[ -n "${ENTRA_E2E_DISCOVERY_URL}" ]]; then
+            export TF_VAR_eam_discovery_url="${ENTRA_E2E_DISCOVERY_URL}"
+          fi
+
+          terraform init -backend=false -input=false
+          terraform test -test-directory=tests/integration -verbose
+
+      - name: Azure OIDC login for Graph cleanup verification
+        if: always() && steps.check_env.outputs.configured == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.ENTRA_E2E_CLIENT_ID }}
+          tenant-id: ${{ vars.ENTRA_E2E_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Verify zero leaked Entra sandbox objects (safety sweeper)
+        if: always() && steps.check_env.outputs.configured == 'true'
+        env:
+          SWEEP_ALL: ${{ inputs.sweep_orphans || 'false' }}
+        run: |
+          set -euo pipefail
+          RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          if [[ "${SWEEP_ALL}" == "true" ]]; then
+            PREFIX="23Pass E2E TF "
+            GROUP_PREFIX="23Pass E2E "
+          else
+            PREFIX="23Pass E2E TF ${RUN_ID}"
+            GROUP_PREFIX="23Pass E2E "
+          fi
+
+          echo "Checking sandbox tenant for any leftover E2E objects matching '${PREFIX}'..."
+
+          # 1. Sweep any leftover EAM configurations
+          EAM_IDS=$(az rest --method GET \
+            --url "https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy/authenticationMethodConfigurations" \
+            --query "value[?\"@odata.type\"=='#microsoft.graph.externalAuthenticationMethodConfiguration' && starts_with(displayName, '${PREFIX}')].id" \
+            -o tsv || true)
+          for id in ${EAM_IDS}; do
+            echo "Sweeping leaked EAM configuration: ${id}"
+            az rest --method DELETE \
+              --url "https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/${id}" || true
+          done
+
+          # 2. Sweep any leftover Conditional Access policies
+          CA_IDS=$(az rest --method GET \
+            --url "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies?\$select=id,displayName" \
+            --query "value[?starts_with(displayName, '${PREFIX}')].id" \
+            -o tsv || true)
+          for id in ${CA_IDS}; do
+            echo "Sweeping leaked Conditional Access policy: ${id}"
+            az rest --method DELETE \
+              --url "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies/${id}" || true
+          done
+
+          # 3. Sweep any leftover App Registrations
+          APP_IDS=$(az rest --method GET \
+            --url "https://graph.microsoft.com/v1.0/applications?\$select=id,displayName&\$filter=startswith(displayName,'${PREFIX}')" \
+            --query "value[].id" \
+            -o tsv || true)
+          for id in ${APP_IDS}; do
+            echo "Sweeping leaked App Registration: ${id}"
+            az rest --method DELETE \
+              --url "https://graph.microsoft.com/v1.0/applications/${id}" || true
+          done
+
+          # 4. Sweep any leftover ephemeral E2E security groups for this run
+          for grp_name in "23Pass E2E Pilot e2e-tf-${RUN_ID}" "23Pass E2E Break-Glass e2e-tf-${RUN_ID}"; do
+            GRP_IDS=$(az rest --method GET \
+              --url "https://graph.microsoft.com/v1.0/groups?\$select=id,displayName&\$filter=displayName eq '${grp_name}'" \
+              --query "value[].id" \
+              -o tsv || true)
+            for id in ${GRP_IDS}; do
+              echo "Sweeping leaked group '${grp_name}': ${id}"
+              az rest --method DELETE \
+                --url "https://graph.microsoft.com/v1.0/groups/${id}" || true
+            done
+          done
+
+          echo "Entra sandbox cleanup verification complete."

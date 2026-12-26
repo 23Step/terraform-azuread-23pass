@@ -93,7 +93,7 @@ variable "sign_in_frequency_hours" {
   description = "Optional re-authentication sign-in frequency in hours (1 to 240). Recommended for privileged admin or M365 high-risk policies."
 
   validation {
-    condition     = var.sign_in_frequency_hours == null || (var.sign_in_frequency_hours >= 1 && var.sign_in_frequency_hours <= 240 && floor(var.sign_in_frequency_hours) == var.sign_in_frequency_hours)
+    condition     = var.sign_in_frequency_hours == null ? true : (var.sign_in_frequency_hours >= 1 && var.sign_in_frequency_hours <= 240 && floor(var.sign_in_frequency_hours) == var.sign_in_frequency_hours)
     error_message = "sign_in_frequency_hours must be null or an integer between 1 and 240."
   }
 }

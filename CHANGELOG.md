@@ -4,14 +4,14 @@ All notable changes to `terraform-azuread-23pass` will be documented in this fil
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/spec/v2.0.0.html) (Keep a Changelog 1.1.0), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-26
 
 ### Added
 
 - Native Terraform & OpenTofu mocked unit test suites under `tests/` (`unit_entra_eam`, `unit_entra_sso`, `unit_conditional_access`, `unit_root_module`).
-- Live Microsoft Entra ID P1 sandbox integration test suite (`tests/integration/e2e.tftest.hcl`) and secretless GitHub Actions OIDC nightly E2E workflow (`.github/workflows/e2e-entra.yml`) with post-run Microsoft Graph orphan verification.
-- Static security scanning (`Checkov` and `Trivy`) and automated `terraform-docs` reference table drift checks in `.github/workflows/ci.yml`.
-- Secretless Entra OIDC E2E setup documentation in `docs/e2e-testing.md`.
+- Live Microsoft Entra ID sandbox integration test suite (`tests/integration/e2e.tftest.hcl`) and secretless GitHub Actions OIDC nightly E2E workflow (`.github/workflows/e2e-entra.yml`) with post-run Microsoft Graph orphan verification.
+- Static security scanning (`Checkov` and `Trivy`), SHA-pinned GitHub Actions, Dependabot updates, and automated `terraform-docs` reference table drift checks in `.github/workflows/ci.yml`.
+- Secretless Entra OIDC E2E setup documentation in `docs/e2e-testing.md` (including GitHub immutable OIDC subject guidance).
 
 ### Fixed
 

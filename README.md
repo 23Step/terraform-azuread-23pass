@@ -7,7 +7,7 @@ Official **Terraform** and **OpenTofu** module for integrating **Microsoft Entra
 
 > **Why `terraform-azuread-23pass`?** HashiCorp's Terraform Registry and the OpenTofu Registry map repositories named `terraform-<PROVIDER>-<NAME>` to the official `hashicorp/azuread` provider namespace (`source = "23Step/23pass/azuread"`). All resources target **Microsoft Entra ID** via `hashicorp/azuread` (`v3.x`) and `microsoft/msgraph` (`v1.0`).
 
-For MSPs using **PowerShell / GDAP / CIPP** without Terraform, see our companion toolkit: **[`23Step/23pass-m365`](https://github.com/23Step/23pass-m365)**.
+For MSPs using **PowerShell / GDAP / CIPP** without Terraform, see our companion toolkit: **[`23Step/23pass-m365`](https://github.com/23Step/23pass-m365)**. For deploying zero-code **Site Guard (Route Guard)** on Azure Container Apps, see **[`23Step/terraform-azurerm-23pass`](https://github.com/23Step/terraform-azurerm-23pass)**.
 
 ## Submodules
 
@@ -108,6 +108,21 @@ module "conditional_access" {
 - [`examples/complete`](examples/complete) — Full MSP tenant baseline (EAM + Secretless SSO + My Apps tiles + Report-Only Conditional Access)
 - [`examples/entra-eam-only`](examples/entra-eam-only) — Minimal Entra EAM 3FA/4FA setup
 - [`examples/entra-sso-only`](examples/entra-sso-only) — Secretless Entra SSO + 23Verify/23Vault App Roles & My Apps tiles
+
+## Official 23Step Terraform & OpenTofu Modules
+
+| Repository | Registry Source | Site Guard (Route Guard) | 3FA Login & Enterprise SSO |
+| --- | --- | --- | --- |
+| [`23Step/terraform-azuread-23pass`](https://github.com/23Step/terraform-azuread-23pass) *(this repo)* | `23Step/23pass/azuread` | — *(see `azurerm`)* | Entra ID EAM 3FA/4FA, secretless WIF/SAML SSO, 9 App Roles, My Apps tiles, Conditional Access |
+| [`23Step/terraform-cloudflare-23pass`](https://github.com/23Step/terraform-cloudflare-23pass) | `23Step/23pass/cloudflare` | Customer-owned Edge Worker (`@23pass/node`) + custom domains / routes | Cloudflare Zero Trust Access OIDC IdP (`pkce_enabled = true`) + policies & apps |
+| [`23Step/terraform-aws-23pass`](https://github.com/23Step/terraform-aws-23pass) | `23Step/23pass/aws` | ECS Fargate `23pass-authd` proxy sidecar + Secrets Manager | AWS Cognito User Pool OIDC IdP + app client |
+| [`23Step/terraform-google-23pass`](https://github.com/23Step/terraform-google-23pass) | `23Step/23pass/google` | Sydney Cloud Run v2 `23pass-authd` sidecar/service + Secret Manager | GCP Identity Platform / Firebase Auth OIDC IdP |
+| [`23Step/terraform-azurerm-23pass`](https://github.com/23Step/terraform-azurerm-23pass) | `23Step/23pass/azurerm` | Azure Container Apps `23pass-authd` sidecar + Key Vault | — *(see `azuread`)* |
+| [`23Step/terraform-kubernetes-23pass`](https://github.com/23Step/terraform-kubernetes-23pass) | `23Step/23pass/kubernetes` | Hardened `23pass-authd` Deployment, Service, PDB, NetworkPolicy + NGINX/Traefik/Envoy-Istio wiring | — |
+| [`23Step/terraform-okta-23pass`](https://github.com/23Step/terraform-okta-23pass) | `23Step/23pass/okta` | — | Okta OIDC/SAML Dashboard SSO, 9 RBAC groups, bookmark tiles + upstream OIDC 3FA IdP & discovery routing |
+| [`23Step/terraform-auth0-23pass`](https://github.com/23Step/terraform-auth0-23pass) | `23Step/23pass/auth0` | — | Auth0 Enterprise OIDC connection + Node 22 Post-Login Action enforcing `kyc_strength`, country & FIDO2 hardware keys |
+| [`23Step/terraform-keycloak-23pass`](https://github.com/23Step/terraform-keycloak-23pass) | `23Step/23pass/keycloak` | — | Keycloak (`keycloak/keycloak`) OIDC/SAML Dashboard SSO, 9 RBAC groups + upstream OIDC broker with claim mappers |
+| [`23Step/terraform-pingone-23pass`](https://github.com/23Step/terraform-pingone-23pass) | `23Step/23pass/pingone` | — | PingOne OIDC/SAML Dashboard SSO, 9 RBAC groups + upstream external OIDC 3FA IdP |
 
 ## Security & License
 

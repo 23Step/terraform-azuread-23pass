@@ -82,8 +82,8 @@ run "apply_complete_entra_baseline" {
   }
 
   assert {
-    condition     = length(output.entra_sso.app_role_ids) == 9
-    error_message = "Expected all 9 23Pass/23Verify/23Vault App Roles on the live Service Principal."
+    condition     = length(output.entra_sso.app_role_ids) == 15
+    error_message = "Expected all 15 23Pass/23Verify/23Vault/23AML App Roles on the live Service Principal."
   }
 
   assert {

@@ -15,7 +15,7 @@ For MSPs using **PowerShell / GDAP / CIPP** without Terraform, see our companion
 | --- | --- | --- |
 | **Root (all-in-one)** | `23Step/23pass/azuread` | Composes EAM, SSO, and Conditional Access behind feature toggles |
 | **Entra EAM (3FA/4FA)** | `23Step/23pass/azuread//modules/entra-eam` | Entra EAM App Registration, Service Principal, optional admin consent, and Graph v1.0 `externalAuthenticationMethodConfiguration` |
-| **Entra SSO & My Apps** | `23Step/23pass/azuread//modules/entra-sso` | Zero-Graph-permission single-tenant Enterprise App (OIDC Workload Identity Federation or SAML 2.0), all **9 App Roles** (`23Pass`, `23Verify`, `23Vault`), group role assignments, and optional **M365 / Entra My Apps** launcher tiles |
+| **Entra SSO & My Apps** | `23Step/23pass/azuread//modules/entra-sso` | Zero-Graph-permission single-tenant Enterprise App (OIDC Workload Identity Federation or SAML 2.0), all **15 App Roles** (`23Pass`, `23Verify`, `23Vault`, `23AML`), group role assignments, and optional **M365 / Entra My Apps** launcher tiles |
 | **Conditional Access** | `23Step/23pass/azuread//modules/conditional-access` | Break-glass-safe Conditional Access MFA policy (defaults to **Report-Only** and blocks enforcement without break-glass exclusions) |
 
 ## Quick Start
@@ -105,7 +105,7 @@ module "conditional_access" {
 
 | Repository | Registry Source | Site Guard (Route Guard) | 3FA Login & Enterprise SSO |
 | --- | --- | --- | --- |
-| [`23Step/terraform-azuread-23pass`](https://github.com/23Step/terraform-azuread-23pass) *(this repo)* | `23Step/23pass/azuread` | — *(see `azurerm`)* | Entra ID EAM 3FA/4FA, secretless WIF/SAML SSO, 9 App Roles, My Apps tiles, Conditional Access |
+| [`23Step/terraform-azuread-23pass`](https://github.com/23Step/terraform-azuread-23pass) *(this repo)* | `23Step/23pass/azuread` | — *(see `azurerm`)* | Entra ID EAM 3FA/4FA, secretless WIF/SAML SSO, 15 App Roles, My Apps tiles, Conditional Access |
 | [`23Step/terraform-cloudflare-23pass`](https://github.com/23Step/terraform-cloudflare-23pass) | `23Step/23pass/cloudflare` | Customer-owned Edge Worker (`@23pass/node`) + custom domains / routes | Cloudflare Zero Trust Access OIDC IdP (`pkce_enabled = true`) + policies & apps |
 | [`23Step/terraform-aws-23pass`](https://github.com/23Step/terraform-aws-23pass) | `23Step/23pass/aws` | ECS Fargate `23pass-authd` proxy sidecar + Secrets Manager | AWS Cognito User Pool OIDC IdP + app client |
 | [`23Step/terraform-google-23pass`](https://github.com/23Step/terraform-google-23pass) | `23Step/23pass/google` | Sydney Cloud Run v2 `23pass-authd` sidecar/service + Secret Manager | GCP Identity Platform / Firebase Auth OIDC IdP |

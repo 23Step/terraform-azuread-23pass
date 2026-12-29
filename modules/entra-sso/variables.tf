@@ -85,23 +85,29 @@ variable "group_role_assignments" {
     app_role_value  = string
   }))
   default     = {}
-  description = "Optional map of Entra security group assignments to 23Pass / 23Verify / 23Vault App Roles. Allowed app_role_value values: 23pass-owners, 23pass-admins, 23pass-sso-admins, 23pass-billing-admins, 23pass-members, 23pass-verify-admins, 23pass-verify-viewers, 23pass-vault-admins, 23pass-vault-viewers."
+  description = "Optional map of Entra security group assignments to 23Pass / 23Verify / 23Vault / 23AML App Roles. Allowed app_role_value values: 23pass-owners, 23pass-admins, 23pass-developers, 23pass-identity-operators, 23pass-auditors, 23pass-sso-admins, 23pass-billing-admins, 23pass-billing-viewers, 23pass-members, 23pass-verify-admins, 23pass-verify-viewers, 23pass-vault-admins, 23pass-vault-viewers, 23pass-aml-admins, 23pass-aml-viewers."
 
   validation {
     condition = alltrue([
       for k, v in var.group_role_assignments : contains([
         "23pass-owners",
         "23pass-admins",
+        "23pass-developers",
+        "23pass-identity-operators",
+        "23pass-auditors",
         "23pass-sso-admins",
         "23pass-billing-admins",
+        "23pass-billing-viewers",
         "23pass-members",
         "23pass-verify-admins",
         "23pass-verify-viewers",
         "23pass-vault-admins",
         "23pass-vault-viewers",
+        "23pass-aml-admins",
+        "23pass-aml-viewers",
       ], v.app_role_value) && can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", v.group_object_id))
     ])
-    error_message = "Each group_role_assignments entry must specify a valid Entra group GUID and a supported 23Pass/23Verify/23Vault app_role_value."
+    error_message = "Each group_role_assignments entry must specify a valid Entra group GUID and a supported 23Pass/23Verify/23Vault/23AML app_role_value."
   }
 }
 

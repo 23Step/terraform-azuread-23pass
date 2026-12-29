@@ -18,15 +18,21 @@ mock_provider "azuread" {
     defaults = {
       object_id = "66666666-6666-4666-8666-666666666666"
       app_role_ids = {
-        "23pass-owners"         = "10000000-0000-4000-8000-000000000001"
-        "23pass-admins"         = "10000000-0000-4000-8000-000000000002"
-        "23pass-sso-admins"     = "10000000-0000-4000-8000-000000000003"
-        "23pass-billing-admins" = "10000000-0000-4000-8000-000000000004"
-        "23pass-members"        = "10000000-0000-4000-8000-000000000005"
-        "23pass-verify-admins"  = "10000000-0000-4000-8000-000000000006"
-        "23pass-verify-viewers" = "10000000-0000-4000-8000-000000000007"
-        "23pass-vault-admins"   = "10000000-0000-4000-8000-000000000008"
-        "23pass-vault-viewers"  = "10000000-0000-4000-8000-000000000009"
+        "23pass-owners"             = "10000000-0000-4000-8000-000000000001"
+        "23pass-admins"             = "10000000-0000-4000-8000-000000000002"
+        "23pass-developers"         = "10000000-0000-4000-8000-000000000010"
+        "23pass-identity-operators" = "10000000-0000-4000-8000-000000000011"
+        "23pass-auditors"           = "10000000-0000-4000-8000-000000000012"
+        "23pass-sso-admins"         = "10000000-0000-4000-8000-000000000003"
+        "23pass-billing-admins"     = "10000000-0000-4000-8000-000000000004"
+        "23pass-billing-viewers"    = "10000000-0000-4000-8000-000000000013"
+        "23pass-members"            = "10000000-0000-4000-8000-000000000005"
+        "23pass-verify-admins"      = "10000000-0000-4000-8000-000000000006"
+        "23pass-verify-viewers"     = "10000000-0000-4000-8000-000000000007"
+        "23pass-vault-admins"       = "10000000-0000-4000-8000-000000000008"
+        "23pass-vault-viewers"      = "10000000-0000-4000-8000-000000000009"
+        "23pass-aml-admins"         = "10000000-0000-4000-8000-000000000014"
+        "23pass-aml-viewers"        = "10000000-0000-4000-8000-000000000015"
       }
     }
   }
@@ -38,7 +44,7 @@ mock_provider "azuread" {
   }
 }
 
-run "sso_oidc_wif_with_9_roles_zero_graph_perms_and_tiles" {
+run "sso_oidc_wif_with_15_roles_zero_graph_perms_and_tiles" {
   command = apply
 
   module {
@@ -69,8 +75,8 @@ run "sso_oidc_wif_with_9_roles_zero_graph_perms_and_tiles" {
   }
 
   assert {
-    condition     = length(azuread_application.sso.app_role) == 9
-    error_message = "Expected all 9 23Pass/23Verify/23Vault App Roles to be published."
+    condition     = length(azuread_application.sso.app_role) == 15
+    error_message = "Expected all 15 23Pass/23Verify/23Vault/23AML App Roles to be published."
   }
 
   assert {

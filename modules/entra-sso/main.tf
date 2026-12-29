@@ -9,8 +9,8 @@ locals {
   saml_start_url         = "${var.pass23_app_origin}/api/auth/dashboard/sso/saml/start?org=${var.org_slug}"
   scim_base_url          = "${var.pass23_app_origin}/api/scim/v2"
 
-  # Complete 23Pass + 23Verify + 23Vault App Roles emitted in Entra `roles` claims
-  # without requesting any Microsoft Graph API permissions.
+  # Complete 15 canonical 23Pass RBAC v2 App Roles (23Pass, 23Verify, 23Vault, 23AML)
+  # emitted in Entra `roles` claims without requesting any Microsoft Graph API permissions.
   app_roles = {
     owner = {
       display_name = "23Pass Owners"
@@ -19,22 +19,42 @@ locals {
     }
     admin = {
       display_name = "23Pass Admins"
-      description  = "23Pass organisation administrator access."
+      description  = "Full 23Pass product and team operations administrator access."
       value        = "23pass-admins"
+    }
+    developer = {
+      display_name = "23Pass Developers"
+      description  = "Configure projects, Site Guard routes, SDK/API keys, Identity, Login/OIDC, and Identity Lab."
+      value        = "23pass-developers"
+    }
+    identity_operator = {
+      display_name = "23Pass Identity Operators"
+      description  = "Operate 23Pass Identity KYC verification sessions and webhook replays without secret key access."
+      value        = "23pass-identity-operators"
+    }
+    auditor = {
+      display_name = "23Pass Auditors"
+      description  = "Read-only compliance access to Audit Logs, Cyber Insurance packs, Monitor PDFs, and team roster."
+      value        = "23pass-auditors"
     }
     sso_admin = {
       display_name = "23Pass SSO Admins"
-      description  = "Manage Enterprise SSO, SCIM provisioning, and IdP security settings."
+      description  = "Manage Enterprise SSO rollout, SAML certs, workspace login policy, OIDC apps, and non-privileged group mappings."
       value        = "23pass-sso-admins"
     }
     billing_admin = {
       display_name = "23Pass Billing Admins"
-      description  = "Manage subscriptions, invoices, and ecosystem add-on tiers."
+      description  = "Manage subscriptions, payment methods, GST invoices, and ecosystem add-on tiers."
       value        = "23pass-billing-admins"
+    }
+    billing_viewer = {
+      display_name = "23Pass Billing Viewers"
+      description  = "Read-only visibility into subscriptions, monthly usage, GST cost estimates, and Partner Fleet billing."
+      value        = "23pass-billing-viewers"
     }
     member = {
       display_name = "23Pass Members"
-      description  = "Standard 23Pass workspace member access."
+      description  = "Standard read-only 23Pass workspace member access (secret keys and PII redacted)."
       value        = "23pass-members"
     }
     verify_admin = {
@@ -56,6 +76,16 @@ locals {
       display_name = "23Vault Viewers"
       description  = "Read-only access to authorised 23Vault document rooms."
       value        = "23pass-vault-viewers"
+    }
+    aml_admin = {
+      display_name = "23AML Admins"
+      description  = "Administer 23AML compliance checks, DVS workflows, and AUSTRAC reporting."
+      value        = "23pass-aml-admins"
+    }
+    aml_viewer = {
+      display_name = "23AML Viewers"
+      description  = "Read-only auditor access to 23AML compliance cases and reports."
+      value        = "23pass-aml-viewers"
     }
   }
 
